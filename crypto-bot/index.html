@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Crypto Paper Trader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14; --panel:#12161F; --panel-alt:#161B26; --line:#232838;
+    --text:#E8EAED; --muted:#7A8194; --green:#3DDC84; --red:#FF5C5C;
+    --amber:#F0A33C; --teal:#2DD4BF;
+    --font-display:'Space Grotesk',sans-serif; --font-mono:'JetBrains Mono',monospace; --font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{ background:var(--bg); color:var(--text); font-family:var(--font-body); min-height:100vh; -webkit-font-smoothing:antialiased; }
+  .eyebrow{ font-family:var(--font-mono); font-size:0.68rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); }
+  button{ font-family:var(--font-body); cursor:pointer; }
+  input[type="number"]{ font-family:var(--font-mono); }
+
+  #config-screen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  #setup-screen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .setup-card{ width:100%; max-width:440px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:32px 28px; }
+  .setup-card h1{ font-family:var(--font-display); font-size:1.5rem; margin:10px 0 6px; }
+  .setup-card p.lead{ color:var(--muted); font-size:0.92rem; line-height:1.5; margin:0 0 24px; }
+  .field-label{ font-size:0.78rem; color:var(--muted); margin-bottom:6px; display:block; }
+  .amount-input-wrap{ display:flex; align-items:center; background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:0 12px; margin-bottom:6px; }
+  .amount-input-wrap span{ color:var(--muted); font-family:var(--font-mono); font-size:1.1rem; }
+  .amount-input-wrap input{ flex:1; background:transparent; border:none; outline:none; color:var(--text); font-size:1.3rem; padding:12px 8px; width:100%; }
+  .error-text{ color:var(--red); font-size:0.78rem; min-height:18px; margin-bottom:8px; }
+  .btn-primary{ width:100%; background:var(--amber); color:#1A1300; border:none; border-radius:4px; padding:13px; font-weight:600; font-size:0.95rem; margin-top:8px; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .disclaimer{ font-size:0.72rem; color:var(--muted); line-height:1.5; margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+
+  #main-screen{ max-width:1100px; margin:0 auto; padding:16px 16px 60px; display:none; }
+  .topbar{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+  .topbar .brand{ font-family:var(--font-display); font-weight:600; font-size:1rem; letter-spacing:0.02em; }
+  .topbar .brand span{ color:var(--amber); }
+  #reset-btn{ background:none; border:1px solid var(--line); color:var(--muted); font-size:0.72rem; padding:6px 10px; border-radius:4px; }
+  #reset-btn:hover{ color:var(--red); border-color:var(--red); }
+
+  #info-banner{ font-size:0.74rem; color:var(--teal); background:rgba(45,212,191,0.08); border:1px solid rgba(45,212,191,0.25); border-radius:5px; padding:8px 12px; margin-bottom:14px; line-height:1.5; }
+
+  .market-strip{ display:flex; gap:8px; overflow-x:auto; margin-bottom:14px; padding-bottom:2px; -webkit-overflow-scrolling:touch; }
+  .market-chip{ flex:0 0 auto; min-width:110px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  .market-chip.active{ border-color:var(--amber); box-shadow:0 0 0 1px var(--amber) inset; }
+  .market-chip .sym{ font-family:var(--font-mono); font-weight:700; font-size:0.82rem; }
+  .market-chip .px{ font-family:var(--font-mono); font-size:0.76rem; color:var(--text); margin-top:4px; }
+  .market-chip .chg{ font-family:var(--font-mono); font-size:0.68rem; margin-top:2px; }
+
+  .ticker-bar{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:16px 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .ticker-price-block{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  #ticker-name{ font-family:var(--font-display); font-size:0.85rem; color:var(--muted); }
+  #ticker-price{ font-family:var(--font-mono); font-weight:700; font-size:clamp(1.4rem,4.5vw,2.1rem); }
+  #ticker-change{ font-family:var(--font-mono); font-size:0.9rem; font-weight:600; }
+  .status-block{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pulse-dot{ width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 0 0 rgba(61,220,132,0.6); animation:pulse 2s infinite; }
+  @keyframes pulse{ 0%{box-shadow:0 0 0 0 rgba(61,220,132,0.5);} 70%{box-shadow:0 0 0 6px rgba(61,220,132,0);} 100%{box-shadow:0 0 0 0 rgba(61,220,132,0);} }
+  #updated-text, #poll-text{ font-family:var(--font-mono); font-size:0.68rem; color:var(--muted); }
+
+  .grid{ display:grid; grid-template-columns:1.4fr 1fr; gap:14px; }
+  @media (max-width:860px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:16px 18px; margin-bottom:14px; }
+  .panel-header{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
+  .panel-header h2{ font-family:var(--font-display); font-size:0.95rem; font-weight:600; margin:2px 0 0; }
+
+  #price-canvas-wrap{ width:100%; height:220px; }
+  #price-canvas{ width:100%; height:100%; display:block; }
+  #chart-loading{ color:var(--muted); font-size:0.85rem; padding:60px 0; text-align:center; }
+
+  .stat-row{ display:flex; justify-content:space-between; align-items:baseline; padding:9px 0; border-bottom:1px solid var(--line); font-family:var(--font-mono); font-size:0.88rem; }
+  .stat-row:last-child{ border-bottom:none; }
+  .stat-row .label{ font-family:var(--font-body); color:var(--muted); font-size:0.82rem; }
+  .stat-row.total .value{ font-size:1.25rem; font-weight:700; }
+
+  table{ width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:0.78rem; }
+  thead th{ position:sticky; top:0; background:var(--panel); text-align:left; color:var(--muted); font-weight:500; padding:6px 6px; border-bottom:1px solid var(--line); font-size:0.66rem; text-transform:uppercase; letter-spacing:0.05em; }
+  tbody td{ padding:7px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+
+  .deposit-form{ display:flex; gap:8px; margin-top:12px; }
+  .deposit-form input{ flex:1; background:var(--bg); border:1px solid var(--line); border-radius:4px; color:var(--text); padding:9px 10px; font-size:0.88rem; width:0; }
+  .deposit-form button{ background:var(--panel-alt); border:1px solid var(--line); color:var(--text); border-radius:4px; padding:9px 14px; font-size:0.82rem; font-weight:600; white-space:nowrap; }
+  .deposit-form button:hover{ border-color:var(--teal); color:var(--teal); }
+  #deposit-error{ color:var(--red); font-size:0.72rem; margin-top:4px; min-height:14px; }
+
+  .signal-badge{ font-family:var(--font-mono); font-size:0.72rem; font-weight:700; padding:4px 10px; border-radius:3px; letter-spacing:0.04em; }
+  .signal-buy{ background:rgba(61,220,132,0.15); color:var(--green); }
+  .signal-sell{ background:rgba(255,92,92,0.15); color:var(--red); }
+  .signal-hold{ background:rgba(122,129,148,0.15); color:var(--muted); }
+
+  .bar-row{ margin-bottom:11px; }
+  .bar-row:last-child{ margin-bottom:0; }
+  .bar-row .bar-label{ display:flex; justify-content:space-between; font-size:0.76rem; color:var(--muted); margin-bottom:4px; font-family:var(--font-mono); }
+  .bar-track{ height:7px; background:var(--bg); border-radius:4px; overflow:hidden; border:1px solid var(--line); }
+  .bar-fill{ height:100%; background:var(--amber); border-radius:4px; transition:width 0.6s ease; }
+  .brain-caption{ font-size:0.74rem; color:var(--muted); line-height:1.5; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .cooldown-line{ font-size:0.76rem; color:var(--muted); font-family:var(--font-mono); margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:flex; justify-content:space-between; }
+  .cooldown-line .ready{ color:var(--green); font-weight:700; }
+
+  .control-row{ margin-bottom:16px; }
+  .control-row:last-child{ margin-bottom:0; }
+  .control-row .ctrl-label{ display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px; }
+  .control-row .ctrl-label span.val{ font-family:var(--font-mono); color:var(--amber); }
+  input[type="range"]{ width:100%; accent-color:var(--amber); }
+  #toggle-run-btn{ width:100%; padding:11px; border-radius:4px; border:1px solid var(--line); background:var(--panel-alt); color:var(--text); font-weight:600; font-size:0.88rem; }
+  #toggle-run-btn.running{ border-color:var(--green); color:var(--green); }
+  #toggle-run-btn.paused{ border-color:var(--amber); color:var(--amber); }
+
+  #log-wrap{ max-height:280px; overflow-y:auto; }
+  .side-buy{ color:var(--green); font-weight:700; }
+  .side-sell{ color:var(--red); font-weight:700; }
+  .side-deposit{ color:var(--teal); font-weight:700; }
+  #empty-log{ color:var(--muted); font-size:0.82rem; padding:20px 0; text-align:center; }
+
+  footer.disclaimer{ text-align:center; color:var(--muted); font-size:0.72rem; margin-top:8px; line-height:1.6; }
+
+  #toast-stack{ position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:50; display:flex; flex-direction:column; gap:8px; width:min(380px,92vw); pointer-events:none; }
+  .toast{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 14px; font-size:0.8rem; line-height:1.5; box-shadow:0 6px 24px rgba(0,0,0,0.45); animation:toast-in 0.25s ease; font-family:var(--font-mono); }
+  .toast-buy{ border-left:3px solid var(--green); }
+  .toast-sell{ border-left:3px solid var(--red); }
+  .toast-out{ opacity:0; transform:translateY(8px); transition:all 0.4s ease; }
+  @keyframes toast-in{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+</style>
+</head>
+<body>
+
+<!-- If you see this screen, edit the SUPABASE_URL / SUPABASE_ANON_KEY
+     constants near the top of the <script> tag below, then re-upload. -->
+<div id="config-screen" style="display:none;">
+  <div class="setup-card">
+    <div class="eyebrow">Setup needed</div>
+    <h1>Add your Supabase keys</h1>
+    <p class="lead">Open this file, find the CONFIG block near the top of the script, and paste in your Supabase project URL and anon public key. Then re-upload / re-save and reload this page.</p>
+  </div>
+</div>
+
+<div id="setup-screen" style="display:none;">
+  <div class="setup-card">
+    <div class="eyebrow">Simulation · Paper Trading</div>
+    <h1>Crypto Paper Trader</h1>
+    <p class="lead">Real prices across six coins, fake money, running 24/7 on a free scheduled job — not this browser tab. Set a starting balance to switch the bot on.</p>
+    <label class="field-label" for="start-balance">Starting fake balance (CAD)</label>
+    <div class="amount-input-wrap">
+      <span>CA$</span>
+      <input type="number" id="start-balance" placeholder="1000" min="10" step="any" inputmode="decimal" />
+    </div>
+    <div class="error-text" id="setup-error"></div>
+    <button class="btn-primary" id="start-btn">Start paper trading</button>
+    <div class="disclaimer">Simulated funds only. No real trades are placed, no real money is at risk, and nothing here is financial advice.</div>
+  </div>
+</div>
+
+<div id="main-screen">
+  <div class="topbar">
+    <div class="brand">CRYPTO <span>PAPER TRADER</span></div>
+    <button id="reset-btn">Reset</button>
+  </div>
+
+  <div id="info-banner">This bot trades on a schedule in the cloud, independent of this page. Close this tab any time — it keeps running. This page just shows you what it's done.</div>
+
+  <div class="market-strip" id="market-strip"></div>
+
+  <div class="ticker-bar">
+    <div class="ticker-price-block">
+      <div id="ticker-name">—</div>
+      <div id="ticker-price">CA$0.0000</div>
+      <div id="ticker-change">0.00%</div>
+    </div>
+    <div class="status-block">
+      <div id="updated-text">—</div>
+      <div id="poll-text">checking for updates…</div>
+      <div class="pulse-dot" id="pulse-dot"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col-left">
+      <div class="panel">
+        <div class="panel-header"><div><div class="eyebrow">Market</div><h2 id="chart-title">XRP / CAD</h2></div></div>
+        <div id="price-canvas-wrap">
+          <div id="chart-loading">Loading live price…</div>
+          <canvas id="price-canvas" style="display:none;"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><div><div class="eyebrow">Activity</div><h2>Trade log</h2></div></div>
+        <div id="log-wrap">
+          <div id="empty-log">No trades yet — give the bot a few scheduled ticks to warm up.</div>
+          <table id="log-table" style="display:none;">
+            <thead><tr><th>Time</th><th>Coin</th><th>Side</th><th>Price</th><th>Qty</th><th>Value</th><th>Score</th><th>P&amp;L</th></tr></thead>
+            <tbody id="log-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="panel">
+        <div class="panel-header"><div><div class="eyebrow">Portfolio</div><h2>Holdings</h2></div></div>
+        <div class="stat-row"><div class="label">Cash</div><div class="value" id="stat-cash">CA$0.00</div></div>
+        <table id="holdings-table">
+          <thead><tr><th>Coin</th><th>Qty</th><th>Value</th></tr></thead>
+          <tbody id="holdings-body"></tbody>
+        </table>
+        <div class="stat-row total" style="margin-top:8px;"><div class="label">Total value</div><div class="value" id="stat-total">CA$0.00</div></div>
+        <div class="stat-row"><div class="label">P&amp;L vs deposited</div><div class="value" id="stat-pnl">CA$0.00</div></div>
+        <div class="deposit-form">
+          <input type="number" id="deposit-input" placeholder="Add fake funds" min="1" step="any" />
+          <button id="deposit-btn">Add funds</button>
+        </div>
+        <div id="deposit-error"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div><div class="eyebrow">Bot brain</div><h2 id="brain-title">XRP signal weights</h2></div>
+          <div class="signal-badge signal-hold" id="signal-badge">HOLD</div>
+        </div>
+        <div class="bar-row"><div class="bar-label"><span>Trend (MA cross)</span><span id="w-cross">33%</span></div><div class="bar-track"><div class="bar-fill" id="bar-cross" style="width:33%;"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>Momentum</span><span id="w-momentum">33%</span></div><div class="bar-track"><div class="bar-fill" id="bar-momentum" style="width:33%;"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>RSI (overbought/sold)</span><span id="w-rsi">33%</span></div><div class="bar-track"><div class="bar-fill" id="bar-rsi" style="width:33%;"></div></div></div>
+        <div class="cooldown-line"><span>Next eligible trade</span><span id="cooldown-text">—</span></div>
+        <div class="brain-caption">The scheduled job rechecks the market roughly every 5 minutes and re-weights each coin after every closed trade. Simple adaptive heuristic, not real machine learning.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><div><div class="eyebrow">Controls</div><h2>Bot settings</h2></div></div>
+        <div class="control-row"><div class="ctrl-label"><span>Risk per trade</span><span class="val" id="risk-val">10%</span></div><input type="range" id="risk-slider" min="1" max="50" value="10" /></div>
+        <div class="control-row"><div class="ctrl-label"><span>Learning rate</span><span class="val" id="lr-val">0.08</span></div><input type="range" id="lr-slider" min="1" max="50" value="8" /></div>
+        <button id="toggle-run-btn" class="running">Pause bot</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="disclaimer">Simulated funds only. No real trades are placed, no real money is at risk, and nothing here is financial advice.</footer>
+</div>
+
+<div id="toast-stack"></div>
+
+<script>
+(function(){
+
+  /* ================= CONFIG — fill these in ================= */
+  var SUPABASE_URL = 'PASTE_YOUR_SUPABASE_URL_HERE';
+  var SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
+  /* ============================================================ */
+
+  if(!SUPABASE_URL || SUPABASE_URL.indexOf('PASTE_') === 0 || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.indexOf('PASTE_') === 0){
+    document.getElementById('config-screen').style.display = 'flex';
+    return;
+  }
+
+  var COINS = [
+    { id:'ripple',    symbol:'XRP',  name:'XRP',      anchor:1.50 },
+    { id:'bitcoin',   symbol:'BTC',  name:'Bitcoin',  anchor:87000 },
+    { id:'ethereum',  symbol:'ETH',  name:'Ethereum', anchor:2330 },
+    { id:'solana',    symbol:'SOL',  name:'Solana',   anchor:97 },
+    { id:'cardano',   symbol:'ADA',  name:'Cardano',  anchor:0.21 },
+    { id:'dogecoin',  symbol:'DOGE', name:'Dogecoin', anchor:0.11 }
+  ];
+  function coinById(id){ for(var i=0;i<COINS.length;i++){ if(COINS[i].id===id) return COINS[i]; } return null; }
+
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+  function fmtCAD(v, decimals){
+    decimals = decimals===undefined?2:decimals;
+    if(v===null || v===undefined || isNaN(v)) v=0;
+    return 'CA$' + Number(v).toLocaleString('en-US', {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+  }
+  function fmtPrice(v){
+    if(v===null || v===undefined || isNaN(v)) return 'CA$0.0000';
+    v = Number(v);
+    return 'CA$' + v.toLocaleString('en-US', {minimumFractionDigits:v<10?4:2, maximumFractionDigits:v<10?4:2});
+  }
+  function fmtQty(v){
+    if(v===null || v===undefined || isNaN(v)) v=0;
+    v = Number(v);
+    return v.toFixed(v<1?6:4);
+  }
+  function fmtTime(ts){ return new Date(ts).toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit', second:'2-digit'}); }
+
+  var TRADE_COOLDOWN_MS = 10*60*1000;
+  var BUY_THRESHOLD = 0.2, SELL_THRESHOLD = -0.2;
+
+  /* ---------------- Supabase REST helpers ---------------- */
+  function sbHeaders(){
+    return { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer '+SUPABASE_ANON_KEY, 'Content-Type':'application/json' };
+  }
+  async function sbSelect(table, query){
+    var res = await fetch(SUPABASE_URL+'/rest/v1/'+table+'?'+(query||'select=*'), { headers: sbHeaders() });
+    if(!res.ok) throw new Error('Supabase select failed: '+res.status);
+    return res.json();
+  }
+  async function sbRpc(fn, params){
+    var res = await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn, { method:'POST', headers: sbHeaders(), body: JSON.stringify(params||{}) });
+    if(!res.ok) throw new Error('Supabase RPC '+fn+' failed: '+res.status);
+    return res.json().catch(function(){ return null; });
+  }
+
+  /* ---------------- runtime state ---------------- */
+  var settings = null;          // bot_settings row
+  var coinState = {};           // coin_id -> coin_state row
+  var market = {};              // coin_id -> { history, lastPrice, lastChange }
+  var lastSeenTradeId = -1;
+  var selectedCoin = COINS[0].id;
+
+  COINS.forEach(function(c){ market[c.id] = { history:[], lastPrice:null, lastChange:null }; });
+
+  /* ---------------- live price (direct from CoinGecko, runs in a real browser so no restrictions) ---------------- */
+  var IDS = COINS.map(function(c){ return c.id; }).join(',');
+  var SIMPLE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids='+IDS+'&vs_currencies=cad&include_24hr_change=true';
+
+  async function refreshPrices(){
+    try{
+      var res = await fetch(SIMPLE_URL);
+      var data = await res.json();
+      COINS.forEach(function(c){
+        if(data[c.id] && typeof data[c.id].cad === 'number'){
+          var m = market[c.id];
+          m.lastPrice = data[c.id].cad;
+          m.lastChange = data[c.id].cad_24h_change;
+          m.history.push({ t:Date.now(), price:m.lastPrice });
+          if(m.history.length>300) m.history.shift();
+        }
+      });
+      document.getElementById('pulse-dot').style.background = 'var(--green)';
+    }catch(e){
+      document.getElementById('pulse-dot').style.background = 'var(--red)';
+    }
+  }
+
+  async function seedChartHistory(){
+    await Promise.all(COINS.map(async function(c){
+      try{
+        var res = await fetch('https://api.coingecko.com/api/v3/coins/'+c.id+'/market_chart?vs_currency=cad&days=1');
+        var data = await res.json();
+        var points = (data && data.prices) || [];
+        if(points.length>=5){
+          market[c.id].history = points.slice(-60).map(function(p){ return { t:p[0], price:p[1] }; });
+          market[c.id].lastPrice = market[c.id].history[market[c.id].history.length-1].price;
+        }
+      }catch(e){ /* ignore, refreshPrices will fill it in shortly */ }
+    }));
+  }
+
+  /* ---------------- indicators (mirrors the bot's own math, for the live signal badge) ---------------- */
+  function sma(prices, period){ var s = prices.slice(-period); return s.reduce(function(a,b){return a+b;},0)/s.length; }
+  function computeRSI(prices, period){
+    if(prices.length < period+1) return 50;
+    var gains=0, losses=0;
+    for(var i=prices.length-period; i<prices.length; i++){
+      var diff = prices[i]-prices[i-1];
+      if(diff>=0) gains+=diff; else losses-=diff;
+    }
+    var avgGain=gains/period, avgLoss=losses/period;
+    if(avgLoss===0) return 100;
+    return 100 - (100/(1+avgGain/avgLoss));
+  }
+  function computeSignals(history){
+    if(history.length < 20) return null;
+    var prices = history.map(function(p){return p.price;});
+    var smaShort = sma(prices,5), smaLong = sma(prices,20);
+    var crossSignal = clamp(((smaShort-smaLong)/smaLong)*25, -1, 1);
+    var rocPeriod = Math.min(10, prices.length-1);
+    var roc = (prices[prices.length-1]-prices[prices.length-1-rocPeriod])/prices[prices.length-1-rocPeriod];
+    var momentumSignal = clamp(roc*20, -1, 1);
+    var rsi = computeRSI(prices,14);
+    var rsiSignal = clamp((50-rsi)/20, -1, 1);
+    return { crossSignal:crossSignal, momentumSignal:momentumSignal, rsiSignal:rsiSignal };
+  }
+
+  /* ---------------- pulling shared bot state from Supabase ---------------- */
+  async function refreshBotState(){
+    var rows = await sbSelect('bot_settings', 'id=eq.1&select=*');
+    settings = rows && rows[0] ? rows[0] : null;
+    if(!settings){ showSetup(); return; }
+    showMain();
+
+    var coinRows = await sbSelect('coin_state', 'select=*');
+    coinRows.forEach(function(r){ coinState[r.coin_id] = r; });
+
+    var trades = await sbSelect('trades', 'select=*&order=time.desc&limit=50');
+    renderTradesAndMaybeToast(trades);
+    renderAll();
+  }
+
+  function renderTradesAndMaybeToast(trades){
+    window.__trades = trades;
+    if(lastSeenTradeId === -1){
+      lastSeenTradeId = trades.length ? trades[0].id : 0;
+    } else if(trades.length && trades[0].id > lastSeenTradeId){
+      trades.filter(function(t){ return t.id > lastSeenTradeId; }).forEach(function(t){
+        if(t.side==='BUY' || t.side==='SELL') flashToast(t);
+      });
+      lastSeenTradeId = trades[0].id;
+    }
+  }
+
+  function flashToast(t){
+    var stack = document.getElementById('toast-stack');
+    var el = document.createElement('div');
+    el.className = 'toast ' + (t.side==='BUY' ? 'toast-buy' : 'toast-sell');
+    var pnlText = (t.pnl!==null && t.pnl!==undefined) ? (' · P&L ' + (t.pnl>=0?'+':'') + fmtCAD(t.pnl)) : '';
+    el.innerHTML = '<strong>'+t.side+' '+t.coin+'</strong><br>'+fmtQty(t.qty)+' @ '+fmtPrice(t.price)+' ('+fmtCAD(t.value)+')'+pnlText;
+    stack.appendChild(el);
+    setTimeout(function(){ el.classList.add('toast-out'); setTimeout(function(){ if(el.parentNode) stack.removeChild(el); }, 420); }, 6000);
+  }
+
+  /* ---------------- rendering ---------------- */
+  function renderMarketStrip(){
+    var strip = document.getElementById('market-strip');
+    strip.innerHTML = COINS.map(function(c){
+      var m = market[c.id];
+      var chg = (m.lastChange!==null && m.lastChange!==undefined) ? ((m.lastChange>=0?'+':'')+m.lastChange.toFixed(2)+'%') : '—';
+      var chgColor = chg.indexOf('-')===0 ? 'var(--red)' : 'var(--green)';
+      return '<div class="market-chip'+(c.id===selectedCoin?' active':'')+'" onclick="window.__selectCoin(\''+c.id+'\')">'+
+        '<div class="sym">'+c.symbol+'</div><div class="px">'+fmtPrice(m.lastPrice)+'</div>'+
+        '<div class="chg" style="color:'+chgColor+'">'+chg+'</div></div>';
+    }).join('');
+  }
+
+  function renderTicker(){
+    var c = coinById(selectedCoin), m = market[selectedCoin];
+    document.getElementById('ticker-name').textContent = c.name + ' (' + c.symbol + ')';
+    document.getElementById('chart-title').textContent = c.symbol + ' / CAD';
+    document.getElementById('brain-title').textContent = c.symbol + ' signal weights';
+    document.getElementById('ticker-price').textContent = fmtPrice(m.lastPrice);
+    var changeEl = document.getElementById('ticker-change');
+    if(m.lastChange!==null && m.lastChange!==undefined){
+      var sign = m.lastChange>=0 ? '▲' : '▼';
+      changeEl.textContent = sign + ' ' + Math.abs(m.lastChange).toFixed(2) + '% (24h)';
+      changeEl.style.color = m.lastChange>=0 ? 'var(--green)' : 'var(--red)';
+    }
+    document.getElementById('updated-text').textContent = 'price updated ' + fmtTime(Date.now());
+  }
+
+  function renderChart(){
+    var m = market[selectedCoin];
+    var loading = document.getElementById('chart-loading');
+    var canvas = document.getElementById('price-canvas');
+    if(m.history.length < 2) return;
+    loading.style.display = 'none'; canvas.style.display = 'block';
+
+    var ctx = canvas.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+
+    var prices = m.history.map(function(p){return p.price;});
+    var min = Math.min.apply(null, prices), max = Math.max.apply(null, prices);
+    var pad = (max-min)*0.15 || max*0.01;
+    var yMin = min-pad, yMax = max+pad;
+    var xStep = w/(m.history.length-1);
+    function xy(i, price){ var x=i*xStep; var y=h-((price-yMin)/(yMax-yMin))*h; return [x,y]; }
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    for(var g=1; g<4; g++){ var gy=h*g/4; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(w,gy); ctx.stroke(); }
+
+    ctx.beginPath();
+    m.history.forEach(function(p,i){ var pt=xy(i,p.price); if(i===0) ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]); });
+    ctx.strokeStyle = '#2DD4BF'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+    var grad = ctx.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0,'rgba(45,212,191,0.18)'); grad.addColorStop(1,'rgba(45,212,191,0)');
+    ctx.fillStyle = grad; ctx.fill();
+
+    var symbol = coinById(selectedCoin).symbol;
+    (window.__trades||[]).forEach(function(t){
+      if(t.side!=='BUY' && t.side!=='SELL') return;
+      if(t.coin!==symbol) return;
+      var tTime = new Date(t.time).getTime();
+      var idx=-1, bestDiff=Infinity;
+      m.history.forEach(function(p,i){ var diff=Math.abs(p.t-tTime); if(diff<bestDiff){bestDiff=diff; idx=i;} });
+      if(idx<0 || bestDiff > 1000*60*60*6) return;
+      var pt = xy(idx, m.history[idx].price); var x=pt[0], y=pt[1];
+      ctx.beginPath();
+      if(t.side==='BUY'){ ctx.fillStyle='#3DDC84'; ctx.moveTo(x,y+7); ctx.lineTo(x-5,y+15); ctx.lineTo(x+5,y+15); }
+      else { ctx.fillStyle='#FF5C5C'; ctx.moveTo(x,y-7); ctx.lineTo(x-5,y-15); ctx.lineTo(x+5,y-15); }
+      ctx.closePath(); ctx.fill();
+    });
+  }
+
+  function renderPortfolio(){
+    var totalHoldings = 0;
+    var body = document.getElementById('holdings-body');
+    body.innerHTML = COINS.map(function(c){
+      var cs = coinState[c.id] || { qty:0 };
+      var m = market[c.id];
+      var qty = Number(cs.qty)||0;
+      var val = qty * (m.lastPrice||0);
+      totalHoldings += val;
+      return '<tr><td>'+c.symbol+'</td><td>'+(qty>0?fmtQty(qty):'—')+'</td><td>'+(qty>0?fmtCAD(val):'—')+'</td></tr>';
+    }).join('');
+    var cash = settings ? Number(settings.cash) : 0;
+    var totalDeposited = settings ? Number(settings.total_deposited) : 0;
+    var total = cash + totalHoldings;
+    var pnl = total - totalDeposited;
+    var pnlPct = totalDeposited>0 ? (pnl/totalDeposited*100) : 0;
+    document.getElementById('stat-cash').textContent = fmtCAD(cash);
+    document.getElementById('stat-total').textContent = fmtCAD(total);
+    var pnlEl = document.getElementById('stat-pnl');
+    pnlEl.textContent = (pnl>=0?'+':'') + fmtCAD(pnl) + ' (' + (pnl>=0?'+':'') + pnlPct.toFixed(2) + '%)';
+    pnlEl.style.color = pnl>=0 ? 'var(--green)' : 'var(--red)';
+  }
+
+  function renderBrain(){
+    var cs = coinState[selectedCoin] || { weight_cross:0.4, weight_momentum:0.3, weight_rsi:0.3, last_trade_time:null };
+    var m = market[selectedCoin];
+    var signals = computeSignals(m.history);
+    var w = { cross:Number(cs.weight_cross), momentum:Number(cs.weight_momentum), rsi:Number(cs.weight_rsi) };
+    document.getElementById('w-cross').textContent = Math.round(w.cross*100)+'%';
+    document.getElementById('w-momentum').textContent = Math.round(w.momentum*100)+'%';
+    document.getElementById('w-rsi').textContent = Math.round(w.rsi*100)+'%';
+    document.getElementById('bar-cross').style.width = (w.cross*100)+'%';
+    document.getElementById('bar-momentum').style.width = (w.momentum*100)+'%';
+    document.getElementById('bar-rsi').style.width = (w.rsi*100)+'%';
+
+    var badge = document.getElementById('signal-badge');
+    if(!signals){
+      badge.textContent = 'WARMING UP'; badge.className = 'signal-badge signal-hold';
+    } else {
+      var score = w.cross*signals.crossSignal + w.momentum*signals.momentumSignal + w.rsi*signals.rsiSignal;
+      if(score > BUY_THRESHOLD){ badge.textContent='BUY ('+score.toFixed(2)+')'; badge.className='signal-badge signal-buy'; }
+      else if(score < SELL_THRESHOLD){ badge.textContent='SELL ('+score.toFixed(2)+')'; badge.className='signal-badge signal-sell'; }
+      else { badge.textContent='HOLD ('+score.toFixed(2)+')'; badge.className='signal-badge signal-hold'; }
+    }
+
+    var remain = cs.last_trade_time ? TRADE_COOLDOWN_MS - (Date.now() - new Date(cs.last_trade_time).getTime()) : -1;
+    var cd = document.getElementById('cooldown-text');
+    if(settings && !settings.running){ cd.textContent = 'bot paused'; cd.className=''; }
+    else if(remain <= 0){ cd.textContent = 'ready now'; cd.className='ready'; }
+    else { cd.textContent = Math.ceil(remain/1000) + 's'; cd.className=''; }
+  }
+
+  function renderLog(){
+    var trades = window.__trades || [];
+    var emptyEl = document.getElementById('empty-log');
+    var tableEl = document.getElementById('log-table');
+    var body = document.getElementById('log-body');
+    if(trades.length===0){ emptyEl.style.display='block'; tableEl.style.display='none'; return; }
+    emptyEl.style.display='none'; tableEl.style.display='table';
+    body.innerHTML = trades.map(function(t){
+      if(t.side==='DEPOSIT'){
+        return '<tr><td>'+fmtTime(t.time)+'</td><td colspan="2" class="side-deposit">DEPOSIT</td><td colspan="4">+'+fmtCAD(t.value)+' added</td></tr>';
+      }
+      var sideClass = t.side==='BUY' ? 'side-buy' : 'side-sell';
+      var pnlText = (t.pnl===null || t.pnl===undefined) ? '—' : ((t.pnl>=0?'+':'')+fmtCAD(t.pnl));
+      return '<tr><td>'+fmtTime(t.time)+'</td><td>'+t.coin+'</td><td class="'+sideClass+'">'+t.side+'</td>'+
+        '<td>'+fmtPrice(t.price)+'</td><td>'+fmtQty(t.qty)+'</td><td>'+fmtCAD(t.value)+'</td>'+
+        '<td>'+(t.score!==null?Number(t.score).toFixed(2):'—')+'</td><td>'+pnlText+'</td></tr>';
+    }).join('');
+  }
+
+  function renderAll(){
+    renderMarketStrip(); renderTicker(); renderChart(); renderPortfolio(); renderBrain(); renderLog();
+    if(settings){
+      document.getElementById('risk-slider').value = Math.round(settings.risk_pct*100);
+      document.getElementById('risk-val').textContent = Math.round(settings.risk_pct*100)+'%';
+      document.getElementById('lr-slider').value = Math.round(settings.learning_rate*100);
+      document.getElementById('lr-val').textContent = Number(settings.learning_rate).toFixed(2);
+      var btn = document.getElementById('toggle-run-btn');
+      btn.textContent = settings.running ? 'Pause bot' : 'Resume bot';
+      btn.className = settings.running ? 'running' : 'paused';
+    }
+  }
+
+  window.__selectCoin = function(id){ selectedCoin = id; renderAll(); };
+
+  function showSetup(){ document.getElementById('setup-screen').style.display='flex'; document.getElementById('main-screen').style.display='none'; }
+  function showMain(){ document.getElementById('setup-screen').style.display='none'; document.getElementById('main-screen').style.display='block'; }
+
+  document.getElementById('start-btn').addEventListener('click', async function(){
+    var val = parseFloat(document.getElementById('start-balance').value);
+    var errEl = document.getElementById('setup-error');
+    if(isNaN(val) || val<=0){ errEl.textContent = 'Enter a starting balance greater than CA$0.'; return; }
+    errEl.textContent = '';
+    await sbRpc('init_bot', { p_cash: val });
+    await refreshBotState();
+  });
+
+  document.getElementById('deposit-btn').addEventListener('click', async function(){
+    var input = document.getElementById('deposit-input');
+    var errEl = document.getElementById('deposit-error');
+    var val = parseFloat(input.value);
+    if(isNaN(val) || val<=0){ errEl.textContent = 'Enter an amount greater than CA$0.'; return; }
+    errEl.textContent = ''; input.value = '';
+    await sbRpc('add_deposit', { p_amount: val });
+    await refreshBotState();
+  });
+
+  document.getElementById('risk-slider').addEventListener('change', async function(e){
+    await sbRpc('set_bot_settings', { p_risk_pct: parseFloat(e.target.value)/100, p_learning_rate: settings.learning_rate, p_running: settings.running });
+    await refreshBotState();
+  });
+  document.getElementById('lr-slider').addEventListener('change', async function(e){
+    await sbRpc('set_bot_settings', { p_risk_pct: settings.risk_pct, p_learning_rate: parseFloat(e.target.value)/100, p_running: settings.running });
+    await refreshBotState();
+  });
+  document.getElementById('toggle-run-btn').addEventListener('click', async function(){
+    await sbRpc('set_bot_settings', { p_risk_pct: settings.risk_pct, p_learning_rate: settings.learning_rate, p_running: !settings.running });
+    await refreshBotState();
+  });
+
+  var resetArmed = false;
+  document.getElementById('reset-btn').addEventListener('click', function(){
+    var btn = document.getElementById('reset-btn');
+    if(!resetArmed){
+      resetArmed = true; btn.textContent = 'Confirm reset?'; btn.style.color='var(--red)'; btn.style.borderColor='var(--red)';
+      setTimeout(function(){ if(resetArmed){ resetArmed=false; btn.textContent='Reset'; btn.style.color=''; btn.style.borderColor=''; } }, 4000);
+      return;
+    }
+    var val = parseFloat(prompt('Reset everything. New starting balance (CAD)?', '1000'));
+    if(isNaN(val) || val<=0) return;
+    sbRpc('reset_bot', { p_cash: val }).then(refreshBotState);
+  });
+
+  /* ---------------- main loop ---------------- */
+  async function init(){
+    await seedChartHistory();
+    await refreshPrices();
+    await refreshBotState();
+    setInterval(refreshPrices, 20000);
+    setInterval(refreshBotState, 20000);
+    setInterval(function(){
+      var els = document.querySelectorAll('#poll-text');
+      if(els[0]) els[0].textContent = 'last checked ' + fmtTime(Date.now());
+    }, 20000);
+    renderAll();
+  }
+  init();
+
+})();
+</script>
+</body>
+</html>
