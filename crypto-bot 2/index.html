@@ -127,7 +127,7 @@
 </head>
 <body>
 
-<!-- If you see this screen, edit the SUPABASE_URL / SUPABASE_ANON_KEY
+<!-- If you see this screen, edit the SUPABASE_URL / sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf
      constants near the top of the <script> tag below, then re-upload. -->
 <div id="config-screen" style="display:none;">
   <div class="setup-card">
@@ -246,10 +246,10 @@
 
   /* ================= CONFIG — fill these in ================= */
   var SUPABASE_URL = 'PASTE_YOUR_SUPABASE_URL_HERE';
-  var SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
+  var sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf = 'PASTE_YOUR_sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf_HERE';
   /* ============================================================ */
 
-  if(!SUPABASE_URL || SUPABASE_URL.indexOf('PASTE_') === 0 || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.indexOf('PASTE_') === 0){
+  if(!SUPABASE_URL || SUPABASE_URL.indexOf('PASTE_') === 0 || !sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf || sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf.indexOf('PASTE_') === 0){
     document.getElementById('config-screen').style.display = 'flex';
     return;
   }
@@ -290,9 +290,9 @@
     // New-format keys (sb_publishable_..., sb_secret_...) must NOT be sent
     // in the Authorization header — only in apikey. Legacy JWT-style keys
     // (start with "eyJ") need both. This works with either.
-    var isNewFormat = SUPABASE_ANON_KEY.indexOf('sb_') === 0;
-    var headers = { 'apikey': SUPABASE_ANON_KEY, 'Content-Type':'application/json' };
-    if(!isNewFormat){ headers['Authorization'] = 'Bearer '+SUPABASE_ANON_KEY; }
+    var isNewFormat = sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf.indexOf('sb_') === 0;
+    var headers = { 'apikey': sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf, 'Content-Type':'application/json' };
+    if(!isNewFormat){ headers['Authorization'] = 'Bearer '+sb_publishable_Wyo_vNgkU2Ac95dvwTc6MA_zBHtmLtf; }
     return headers;
   }
   async function sbSelect(table, query){
